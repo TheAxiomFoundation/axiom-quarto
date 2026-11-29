@@ -7,8 +7,9 @@
     % The kit file pads its first glyph 26.5 of its 363 units (19.88bp at
     % rsvg-convert's 0.75bp per unit) from the left edge; trimming that keeps
     % the glyph flush with the kicker.
-    \BeginAccSupp{method=pdfstringdef,ActualText={$axiom-theme.wordmark-alt$}}%
-    \includegraphics[height=0.45in,trim=19.88bp 0 0 0,alt={$axiom-theme.wordmark-alt$}]{$axiom-theme.wordmark-pdf$}%
+    \BeginAccSupp{method=pdfstringdef,space,%
+      ActualText={$axiom-theme.wordmark-alt$}}%
+    \includegraphics[height=0.45in,trim=19.88bp 0 0 0,alt={$axiom-theme.wordmark-alt$}]{$axiom-wordmark-file$}%
     \EndAccSupp{}\par
     \vspace{1.3em}
     $endif$

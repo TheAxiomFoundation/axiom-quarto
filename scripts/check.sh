@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Validate the wordmark assets, then render test documents in every paper
 # format with and without the wordmark and check each title block. Needs git,
-# quarto, xelatex, xmllint, rsvg-convert, poppler's pdfinfo and pdftoppm, and
-# ImageMagick's identify and compare.
+# quarto, xelatex, xmllint, rsvg-convert, Poppler tools, and ImageMagick's
+# identify and compare.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -23,13 +23,12 @@ check() {
 }
 has() { grep -qF -- "$2" "$1"; }
 has_line() { grep -qE -- "$2" "$1"; }
-# A missing file fails instead of passing as one that lacks everything.
+pdf_has_line() { pdftotext -f 1 -l 1 -raw "$1" - | grep -Fx -- "$2" >/dev/null; }
+# grep returns 1 for no match. Missing files and other read errors fail.
 lacks() {
-  [[ -r "$1" ]] || {
-    printf '# missing %s\n' "$1"
-    return 1
-  }
-  ! grep -qF -- "$2" "$1"
+  local status=0
+  grep -qF -- "$2" "$1" || status=$?
+  [[ $status == 1 ]]
 }
 
 # The SVG assets must parse as XML; rsvg-convert and browsers reject
@@ -62,10 +61,10 @@ check "axiom-wordmark.svg is the brand kit's full lockup" \
 # closed: this runs under `if`, where `set -e` is off.
 pdf_matches_svg() {
   local shipped="$assets/axiom-wordmark.pdf" shipped_size fresh_size
-  local width height differing
+  local dimensions width height metric differing compare_status=0
   "$root/scripts/build-wordmark-pdf.sh" "$work/fresh.pdf" >/dev/null || return 1
-  shipped_size="$(pdfinfo "$shipped" | sed -n 's/^Page size: *//p')"
-  fresh_size="$(pdfinfo "$work/fresh.pdf" | sed -n 's/^Page size: *//p')"
+  shipped_size="$(pdfinfo "$shipped" | sed -n 's/^Page size: *//p')" || return 1
+  fresh_size="$(pdfinfo "$work/fresh.pdf" | sed -n 's/^Page size: *//p')" || return 1
   if [[ -z "$shipped_size" || "$shipped_size" != "$fresh_size" ]]; then
     printf '# page size: shipped %s, rebuilt %s\n' \
       "${shipped_size:-unknown}" "${fresh_size:-unknown}"
@@ -73,11 +72,18 @@ pdf_matches_svg() {
   fi
   pdftoppm -singlefile -png -r 96 "$shipped" "$work/shipped" || return 1
   pdftoppm -singlefile -png -r 96 "$work/fresh.pdf" "$work/fresh" || return 1
-  read -r width height < <(identify -format '%w %h\n' "$work/shipped.png") || return 1
-  differing="$({ compare -metric AE -fuzz 2% "$work/shipped.png" "$work/fresh.png" null: 2>&1 || true; } | awk '{print $1}')"
+  dimensions="$(identify -format '%w %h' "$work/shipped.png")" || return 1
+  read -r width height <<< "$dimensions"
+  metric="$(compare -metric AE -fuzz 2% "$work/shipped.png" "$work/fresh.png" null: 2>&1)" || compare_status=$?
+  # ImageMagick uses 1 for a difference and 2 for an error.
+  if ((compare_status > 1)); then
+    printf '# compare failed: %s\n' "$metric"
+    return 1
+  fi
+  read -r differing _ <<< "$metric"
   printf '# %s of %s pixels differ from a fresh conversion\n' "$differing" "$((width * height))"
   awk -v d="$differing" -v n="$((width * height))" \
-    'BEGIN { exit !(d ~ /^[0-9][0-9.]*(e[+-]?[0-9]+)?$/ && n > 0 && d / n < 0.001) }'
+    'BEGIN { exit !(d ~ /^[0-9]+(\.[0-9]+)?(e[+-]?[0-9]+)?$/ && n > 0 && d / n < 0.001) }'
 }
 check "axiom-wordmark.pdf matches a fresh conversion of the SVG" pdf_matches_svg
 
@@ -97,8 +103,9 @@ render() {
   fi
 }
 
-wordmark_tex=']{axiom-wordmark.pdf}'
-wordmark_html='<img class="axiom-wordmark" src="axiom-wordmark.svg" alt="Axiom Foundation">'
+wordmark_path='../_extensions/axiom/assets/axiom-wordmark'
+wordmark_tex="]{$wordmark_path.pdf}"
+wordmark_html="<img class=\"axiom-wordmark\" src=\"$wordmark_path.svg\" alt=\"Axiom Foundation\">"
 # The fallback byline; author affiliations print on their own line instead,
 # which only the second pattern matches.
 theme_affiliation_tex='\sffamily\small Axiom Foundation\par}'
@@ -117,7 +124,7 @@ if render example; then
   check "example PDF keeps the author affiliation" has_line "$d/paper.tex" "$author_affiliation_tex"
   check "example PDF exists" test -s "$d/paper.pdf"
   check "example HTML includes the wordmark" has "$d/paper.html" "$wordmark_html"
-  check "example HTML wordmark file sits beside the page" test -s "$d/axiom-wordmark.svg"
+  check "example HTML wordmark URL resolves to the kit SVG" cmp "$d/$wordmark_path.svg" "$assets/axiom-wordmark.svg"
   check "example HTML keeps the author affiliation" has "$d/paper.html" "$affiliation_html"
   check "example HTML keeps the affiliations block" has "$d/paper.html" 'class="axiom-affiliations"'
 fi
@@ -142,6 +149,7 @@ if render no-affiliation; then
   d="$project/no-affiliation"
   check "no-affiliation PDF includes the wordmark" has "$d/paper.tex" "$wordmark_tex"
   check "no-affiliation PDF gives the wordmark its text" has "$d/paper.tex" "$actual_text_tex"
+  check "no-affiliation PDF exposes the wordmark in extracted text" pdf_has_line "$d/paper.pdf" "Axiom Foundation"
   check "no-affiliation PDF omits the theme byline" lacks "$d/paper.tex" "$theme_affiliation_tex"
   check "no-affiliation HTML includes the wordmark" has "$d/paper.html" "$wordmark_html"
   check "no-affiliation HTML omits the theme byline" lacks "$d/paper.html" "$affiliation_html"
@@ -160,12 +168,17 @@ format:
 ---
 Body.
 QMD
+# A render must leave the author's existing files with these basenames intact.
+printf 'Document asset\n' >"$project/opt-out/axiom-wordmark.pdf"
+printf '<svg xmlns="http://www.w3.org/2000/svg"><title>Document asset</title></svg>\n' >"$project/opt-out/axiom-wordmark.svg"
 if render opt-out; then
   d="$project/opt-out"
   check "opt-out PDF omits the wordmark" lacks "$d/paper.tex" "axiom-wordmark"
   check "opt-out PDF prints the theme byline" has "$d/paper.tex" "$theme_affiliation_tex"
   check "opt-out HTML omits the wordmark" lacks "$d/paper.html" "axiom-wordmark"
   check "opt-out HTML prints the theme byline" has "$d/paper.html" "$affiliation_html"
+  check "opt-out PDF preserves a same-named local asset" has "$d/axiom-wordmark.pdf" "Document asset"
+  check "opt-out HTML preserves a same-named local asset" has "$d/axiom-wordmark.svg" "Document asset"
 fi
 
 # A format-level `wordmark: false` affects only that format.
@@ -221,7 +234,7 @@ QMD
 if render embedded; then
   d="$project/embedded"
   check "embedded HTML inlines the wordmark" has "$d/paper.html" 'class="axiom-wordmark" src="data:image/svg+xml;base64,'
-  check "embedded HTML does not link the wordmark file" lacks "$d/paper.html" 'src="axiom-wordmark.svg"'
+  check "embedded HTML does not link the wordmark file" lacks "$d/paper.html" "src=\"$wordmark_path.svg\""
 fi
 
 # The base extension's HTML format shares the partials. Its PDF format is not
@@ -240,17 +253,29 @@ if render base-html; then
   check "base-html includes the wordmark" has "$project/base-html/paper.html" "$wordmark_html"
 fi
 
-# Projects with an output directory copy the wordmark beside the page.
+# Quarto publishes the SVG with the site. A document sharing the asset's
+# basename must still render and contain the paper's PDF content.
 site="$work/site"
 mkdir -p "$site/papers"
 cp -R "$root/_extensions" "$site/"
 printf 'project:\n  type: website\n  output-dir: _site\n' >"$site/_quarto.yml"
 printf -- '---\ntitle: Home\n---\n' >"$site/index.qmd"
-printf -- '---\ntitle: "In a website"\nformat: axiom-paper-html\n---\nBody.\n' >"$site/papers/paper.qmd"
+cat >"$site/papers/axiom-wordmark.qmd" <<'QMD'
+---
+title: In a website
+format:
+  axiom-paper-pdf: default
+  axiom-paper-html: default
+---
+Body.
+QMD
 if (cd "$site" && quarto render) >"$work/site.log" 2>&1; then
   ok "website renders"
-  check "website output includes the wordmark" has "$site/_site/papers/paper.html" "$wordmark_html"
-  check "website output copies the wordmark file" test -s "$site/_site/papers/axiom-wordmark.svg"
+  page="$site/_site/papers/axiom-wordmark"
+  svg='../site_libs/quarto-contrib/quarto-project/axiom/assets/axiom-wordmark.svg'
+  check "website output includes the wordmark" has "$page.html" "<img class=\"axiom-wordmark\" src=\"$svg\" alt=\"Axiom Foundation\">"
+  check "website output copies the wordmark file" cmp "$site/_site/papers/$svg" "$assets/axiom-wordmark.svg"
+  check "a paper named axiom-wordmark renders its own PDF" pdf_has_line "$page.pdf" "In a website"
 else
   not_ok "website renders"
   sed 's/^/    /' "$work/site.log"

@@ -4,6 +4,7 @@
 \usepackage{titlesec}
 \usepackage{etoolbox}
 \usepackage{xurl}
+$if(wordmark)$
 % Quarto's template loads graphicx only under its `graphics` variable; the
 % title block's wordmark needs it regardless.
 \usepackage{graphicx}
@@ -12,10 +13,11 @@
 \makeatletter
 \@ifundefined{KV@Gin@alt}{\define@key{Gin}{alt}{}}{}
 \makeatother
-% The alt key does nothing without PDF tagging, so an ActualText span around
-% the image carries the wordmark's text for readers that honour it. Poppler's
-% pdftotext does not: it ignores ActualText on a span that holds only an image.
+% The alt key does nothing without PDF tagging. The ActualText span carries
+% the wordmark's text, and accsupp's invisible space lets text extractors
+% such as Poppler read the replacement text from the span.
 \usepackage{accsupp}
+$endif$
 
 \setmainfont[
   Path={$axiom-font-dir$/geist/},

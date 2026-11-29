@@ -16,7 +16,8 @@ contributes:
         - margin=1.1in
       format-resources:
         - ../axiom/fonts
-        - ../axiom/assets/axiom-wordmark.pdf
+      variables:
+        axiom-wordmark-file: ../axiom/assets/axiom-wordmark.pdf
       colorlinks: true
       code-block-border-left: "#e5e7eb"
       code-block-bg: false
@@ -33,7 +34,7 @@ contributes:
         - default
         - ../axiom/axiom.scss
       css: ../axiom/fonts.css
-      format-resources:
-        - ../axiom/assets/axiom-wordmark.svg
+      variables:
+        axiom-wordmark-file: ../axiom/assets/axiom-wordmark.svg
       template-partials:
         - ../axiom/partials/title-block.html

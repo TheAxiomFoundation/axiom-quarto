@@ -26,18 +26,18 @@ Metadata:
 
 See `example/paper.qmd` for a minimal two-format paper.
 
-Rendering copies the format's resources beside the document: `fonts/` and
-`axiom-wordmark.pdf` for PDF, `axiom-wordmark.svg` for HTML. A file of the same
-name beside the document is overwritten. Add the copies beside source documents
-to `.gitignore`. Projects with an output directory also copy the SVG beside
-each rendered page there; publish it with the page.
+PDF rendering copies `fonts/` beside the source document. Add that copy to
+`.gitignore`. The PDF includes the vector wordmark directly from the extension.
+HTML links to the extension's SVG. When publishing a Quarto project with an
+output directory, publish the whole output directory so the SVG goes with the
+page. Set `embed-resources: true` for a standalone HTML file.
 
 ## Development
 
 `scripts/check.sh` validates the SVG assets, confirms the committed PDF
 wordmark still matches the SVG, and renders test documents in every paper
 format with and without the wordmark. It needs Quarto, XeLaTeX, xmllint,
-rsvg-convert, pdftoppm and ImageMagick; CI runs it on every pull request.
+rsvg-convert, Poppler tools and ImageMagick. CI runs it on every pull request.
 
 `_extensions/axiom/assets/axiom-wordmark.svg` is the full lockup from the
 [Axiom brand kit](https://github.com/TheAxiomFoundation/axiom-brand),

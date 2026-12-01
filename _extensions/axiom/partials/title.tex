@@ -6,10 +6,11 @@
     $if(wordmark)$
     % The kit file pads its first glyph 26.5 of its 363 units (19.88bp at
     % rsvg-convert's 0.75bp per unit) from the left edge; trimming that keeps
-    % the glyph flush with the kicker.
+    % the glyph flush with the kicker. The image is always the Axiom Foundation
+    % lockup, so a theme map without wordmark-alt keeps that text.
     \BeginAccSupp{method=pdfstringdef,space,%
-      ActualText={$axiom-theme.wordmark-alt$}}%
-    \includegraphics[height=0.45in,trim=19.88bp 0 0 0,alt={$axiom-theme.wordmark-alt$}]{$axiom-wordmark-file$}%
+      ActualText={$if(axiom-theme.wordmark-alt)$$axiom-theme.wordmark-alt$$else$Axiom Foundation$endif$}}%
+    \includegraphics[height=0.45in,trim=19.88bp 0 0 0,alt={$if(axiom-theme.wordmark-alt)$$axiom-theme.wordmark-alt$$else$Axiom Foundation$endif$}]{$axiom-wordmark-file$}%
     \EndAccSupp{}\par
     \vspace{1.3em}
     $endif$
@@ -32,8 +33,8 @@
     $if(by-affiliation)$
     {\sffamily\small
       $for(by-affiliation)$$it.name$$sep$\enspace\textperiodcentered\enspace{}$endfor$\par}
-    $elseif(wordmark)$
-    $-- The wordmark already names the theme affiliation.
+    $elseif(axiom-wordmark-shows-affiliation)$
+    $-- filters/wordmark-affiliation.lua: the wordmark names the affiliation.
     $elseif(axiom-theme.affiliation)$
     {\sffamily\small $axiom-theme.affiliation$\par}
     $endif$

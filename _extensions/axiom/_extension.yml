@@ -10,6 +10,8 @@ contributes:
       wordmark: true
       metadata-files:
         - theme-axiom.yml
+      filters:
+        - filters/wordmark-affiliation.lua
     pdf:
       pdf-engine: xelatex
       geometry:

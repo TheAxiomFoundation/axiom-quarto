@@ -24,6 +24,12 @@ check() {
 has() { grep -qF -- "$2" "$1"; }
 has_line() { grep -qE -- "$2" "$1"; }
 pdf_has_line() { pdftotext -f 1 -l 1 -raw "$1" - | grep -Fx -- "$2" >/dev/null; }
+# Counts whole lines, so a span and a byline with the same text both count.
+pdf_line_count() {
+  local text
+  text="$(pdftotext -f 1 -l 1 -raw "$1" -)" || return 1
+  [[ "$(grep -cFx -- "$2" <<<"$text" || true)" == "$3" ]]
+}
 # grep returns 1 for no match. Missing files and other read errors fail.
 lacks() {
   local status=0
@@ -148,7 +154,8 @@ case_document() {
   cat >"$project/$1/paper.qmd"
 }
 
-# Without author affiliations, the wordmark replaces the theme byline.
+# Without author affiliations, the wordmark replaces the stock theme's byline,
+# which names the same organisation (filters/wordmark-affiliation.lua).
 case_document no-affiliation <<'QMD'
 ---
 title: "No affiliation"
@@ -192,19 +199,59 @@ if render other-institution; then
   check "other-institution HTML prints the author affiliation" has "$d/paper.html" '<span class="affiliation">Example University</span>'
 fi
 
-# A theme whose affiliation names another institution still gives way to the
-# wordmark, and its byline prints with the wordmark off. A document's
-# `axiom-theme` replaces the whole theme map, so this one repeats it.
+# A theme whose affiliation names another institution keeps that byline
+# beside the wordmark. A document's `axiom-theme` replaces the whole theme
+# map, so this one repeats it with only the affiliation changed.
 {
   printf -- '---\ntitle: "Custom theme"\nauthor: Ada Example\n'
   sed 's/^  affiliation: .*/  affiliation: Example Institute/' "$root/_extensions/axiom/theme-axiom.yml"
-  printf 'format:\n  axiom-paper-pdf: default\n  axiom-paper-html:\n    wordmark: false\n---\nBody.\n'
+  printf 'format:\n  axiom-paper-pdf: default\n  axiom-paper-html: default\n---\nBody.\n'
 } | case_document custom-theme
 if render custom-theme; then
   d="$project/custom-theme"
+  check "custom-theme fixture changes the affiliation" has "$d/paper.qmd" "affiliation: Example Institute"
   check "custom-theme PDF includes the wordmark" has "$d/paper.tex" "$wordmark_tex"
-  check "custom-theme PDF omits the theme byline" lacks "$d/paper.tex" "Example Institute"
+  check "custom-theme PDF prints the theme byline" pdf_has_line "$d/paper.pdf" "Example Institute"
+  check "custom-theme HTML includes the wordmark" has "$d/paper.html" "$wordmark_html"
   check "custom-theme HTML prints the theme byline" has "$d/paper.html" '<span class="affiliation">Example Institute</span>'
+fi
+
+# A theme map written for 1.0.0 has `wordmark:` and no `wordmark-alt`. It keeps
+# its byline, and the wordmark keeps its text alternative.
+{
+  printf -- '---\ntitle: "Legacy theme"\nauthor: Ada Example\n'
+  sed 's/^  wordmark-alt: .*/  wordmark: assets\/axiom-wordmark.svg/' "$root/_extensions/axiom/theme-axiom.yml"
+  printf 'format:\n  axiom-paper-pdf: default\n  axiom-paper-html: default\n---\nBody.\n'
+} | case_document legacy-theme
+if render legacy-theme; then
+  d="$project/legacy-theme"
+  check "legacy-theme fixture has no wordmark-alt" lacks "$d/paper.qmd" "wordmark-alt"
+  check "legacy-theme PDF includes the wordmark" has "$d/paper.tex" "$wordmark_tex"
+  check "legacy-theme PDF gives the wordmark its text" has "$d/paper.tex" "$actual_text_tex"
+  check "legacy-theme PDF gives the wordmark alt text" has "$d/paper.tex" 'alt={Axiom Foundation}]'
+  check "legacy-theme PDF prints the theme byline" has "$d/paper.tex" "$theme_affiliation_tex"
+  check "legacy-theme PDF text has the wordmark and the byline" pdf_line_count "$d/paper.pdf" "Axiom Foundation" 2
+  check "legacy-theme HTML includes the wordmark with its alt text" has "$d/paper.html" "$wordmark_html"
+  check "legacy-theme HTML prints the theme byline" has "$d/paper.html" "$affiliation_html"
+fi
+
+# The same map naming another institution: the wordmark's text stays
+# "Axiom Foundation", because the image is always the Axiom lockup.
+{
+  printf -- '---\ntitle: "Legacy theme, other institution"\nauthor: Ada Example\n'
+  sed -e 's/^  wordmark-alt: .*/  wordmark: assets\/axiom-wordmark.svg/' \
+    -e 's/^  affiliation: .*/  affiliation: Example Institute/' \
+    "$root/_extensions/axiom/theme-axiom.yml"
+  printf 'format:\n  axiom-paper-pdf: default\n  axiom-paper-html: default\n---\nBody.\n'
+} | case_document legacy-other
+if render legacy-other; then
+  d="$project/legacy-other"
+  check "legacy-other fixture has no wordmark-alt" lacks "$d/paper.qmd" "wordmark-alt"
+  check "legacy-other PDF gives the wordmark its text" has "$d/paper.tex" "$actual_text_tex"
+  check "legacy-other PDF gives the wordmark alt text" has "$d/paper.tex" 'alt={Axiom Foundation}]'
+  check "legacy-other PDF prints the theme byline" pdf_has_line "$d/paper.pdf" "Example Institute"
+  check "legacy-other HTML includes the wordmark with its alt text" has "$d/paper.html" "$wordmark_html"
+  check "legacy-other HTML prints the theme byline" has "$d/paper.html" '<span class="affiliation">Example Institute</span>'
 fi
 
 # `wordmark: false` removes it from both formats and restores the byline.
@@ -302,6 +349,8 @@ Body.
 QMD
 if render base-html; then
   check "base-html includes the wordmark" has "$project/base-html/paper.html" "$wordmark_html"
+  # The base extension needs its own filter entry to skip the byline.
+  check "base-html omits the theme byline" lacks "$project/base-html/paper.html" "axiom-affiliations"
 fi
 
 # Quarto publishes the SVG with the site. A document sharing the asset's

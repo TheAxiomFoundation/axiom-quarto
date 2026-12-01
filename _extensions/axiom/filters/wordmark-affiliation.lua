@@ -2,10 +2,11 @@
 -- lists one. The wordmark's label is always "Axiom Foundation", so while the
 -- wordmark shows, a byline with that text would repeat it. Pandoc templates
 -- cannot compare strings, so this filter sets axiom-wordmark-shows-affiliation
--- when the theme's affiliation is the plain text "Axiom Foundation". Any other
--- affiliation prints, and so does one with a link or other markup. The
--- partials decide whether the wordmark shows, and read the flag only while it
--- does.
+-- when the theme's affiliation is the plain text "Axiom Foundation". It runs
+-- after Quarto's own filters (`at: post-quarto` in each _extension.yml), so it
+-- compares the text that shortcodes produce. Any other affiliation prints, and
+-- so does one with a link or other markup. The partials decide whether the
+-- wordmark shows, and read the flag only while it does.
 --
 -- A format's `variables:` (or `-V`) can set an axiom-theme value, and the
 -- template then reads it instead of the metadata. The filter does not compare

@@ -10,8 +10,11 @@ contributes:
       wordmark: true
       metadata-files:
         - ../axiom/theme-axiom.yml
+      # After Quarto's filters, so the byline check sees the text that
+      # shortcodes produce.
       filters:
-        - ../axiom/filters/wordmark-affiliation.lua
+        - path: ../axiom/filters/wordmark-affiliation.lua
+          at: post-quarto
     pdf:
       pdf-engine: xelatex
       geometry:

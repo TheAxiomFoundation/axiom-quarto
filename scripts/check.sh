@@ -431,6 +431,23 @@ if render variable-theme; then
   check "variable-theme HTML prints the variable's byline" has "$d/paper.html" '<span class="affiliation">Example Institute</span>'
 fi
 
+# The filter runs after shortcodes resolve, so an affiliation that a shortcode
+# fills with "Axiom Foundation" is the wordmark's text too.
+{
+  printf -- '---\ntitle: "Shortcode affiliation"\nauthor: Ada Example\ninstitution: Axiom Foundation\n'
+  sed 's/^  affiliation: .*/  affiliation: "{{< meta institution >}}"/' "$root/_extensions/axiom/theme-axiom.yml"
+  printf 'format:\n  axiom-paper-pdf: default\n  axiom-paper-html: default\n---\nBody.\n'
+} | case_document shortcode-affiliation
+if render shortcode-affiliation; then
+  d="$project/shortcode-affiliation"
+  check "shortcode-affiliation fixture uses a shortcode" has "$d/paper.qmd" 'affiliation: "{{< meta institution >}}"'
+  check "shortcode-affiliation PDF includes the wordmark" has "$d/paper.tex" "$wordmark_tex"
+  check "shortcode-affiliation PDF omits the theme byline" lacks "$d/paper.tex" "$theme_affiliation_tex"
+  check "shortcode-affiliation PDF text has the wordmark only" pdf_line_count "$d/paper.pdf" "Axiom Foundation" 1
+  check "shortcode-affiliation HTML includes the wordmark" has "$d/paper.html" "$wordmark_html"
+  check "shortcode-affiliation HTML omits the theme byline" lacks "$d/paper.html" "$affiliation_html"
+fi
+
 # Only the exact text "Axiom Foundation" counts: a longer name and a different
 # case both print beside the wordmark.
 for spec in "near-miss:Axiom Foundation Europe" "lowercase-affiliation:axiom foundation"; do

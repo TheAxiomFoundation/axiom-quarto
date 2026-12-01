@@ -1,0 +1,11 @@
+--- a/_extensions/axiom/filters/wordmark-affiliation.lua
++++ b/_extensions/axiom/filters/wordmark-affiliation.lua
+@@ -42,7 +42,7 @@
+   if pandoc.utils.type(theme) ~= "table" then
+     return false
+   end
+-  return plain_text(theme.affiliation) == wordmark_label
++  return (plain_text(theme.affiliation) or ""):lower() == wordmark_label:lower()
+ end
+ 
+ function Meta(meta)

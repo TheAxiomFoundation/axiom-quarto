@@ -1,0 +1,12 @@
+--- a/_extensions/axiom/filters/wordmark-affiliation.lua
++++ b/_extensions/axiom/filters/wordmark-affiliation.lua
+@@ -30,9 +30,6 @@
+     return nil
+   end
+   for _, inline in ipairs(value) do
+-    if inline.t ~= "Str" and inline.t ~= "Space" then
+-      return nil
+-    end
+   end
+   return pandoc.utils.stringify(value)
+ end

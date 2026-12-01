@@ -1,0 +1,67 @@
+# TEMPORARY: mutation run for #2, removed in the next commit. Each job applies
+# one patch from .github/mutants/ and passes only if scripts/check.sh runs
+# every check and at least one fails.
+name: Mutants (temporary)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  mutant:
+    name: Mutant ${{ matrix.mutant }} (Quarto ${{ matrix.quarto }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        quarto: ["1.7.34", "1.11.9"]
+        mutant:
+          - label-removed
+          - label-affiliation
+          - invert-comparison
+          - drop-axiom-filter
+          - drop-paper-filter
+          - label-from-theme
+          - stringify-compare
+          - link-only
+          - loose-compare
+          - caseless-compare
+          - keep-hand-flag
+          - drop-wordmark-guard
+    env:
+      # Checks in a clean run of scripts/check.sh at this commit.
+      EXPECTED_CHECKS: 135
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install XeLaTeX and image tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            texlive-xetex texlive-latex-recommended texlive-latex-extra \
+            texlive-fonts-recommended lmodern \
+            libxml2-utils librsvg2-bin poppler-utils imagemagick
+
+      - uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: ${{ matrix.quarto }}
+
+      - name: Apply the mutation
+        run: |
+          git apply ".github/mutants/${{ matrix.mutant }}.patch"
+          git diff --stat
+
+      - name: Expect every check to run and at least one to fail
+        run: |
+          status=0
+          scripts/check.sh >check.log 2>&1 || status=$?
+          ok=$(grep -c '^ok - ' check.log || true)
+          not_ok=$(grep -c '^not ok - ' check.log || true)
+          echo "quarto $(quarto --version), mutant ${{ matrix.mutant }}, exit $status"
+          echo "MUTANT-RESULT ${{ matrix.mutant }} ${{ matrix.quarto }} ok=$ok not_ok=$not_ok exit=$status"
+          grep '^not ok - ' check.log || true
+          test "$status" -ne 0
+          test "$not_ok" -ge 1
+          test "$((ok + not_ok))" -eq "$EXPECTED_CHECKS"

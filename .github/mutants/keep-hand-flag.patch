@@ -1,0 +1,13 @@
+--- a/_extensions/axiom/filters/wordmark-affiliation.lua
++++ b/_extensions/axiom/filters/wordmark-affiliation.lua
+@@ -48,8 +48,7 @@
+ function Meta(meta)
+   if affiliation_is_label(meta) then
+     meta[flag] = true
+-  else
+-    meta[flag] = nil
++    return meta
+   end
+-  return meta
++  return nil
+ end

@@ -1,0 +1,11 @@
+--- a/_extensions/axiom-paper/_extension.yml
++++ b/_extensions/axiom-paper/_extension.yml
+@@ -10,8 +10,6 @@
+       wordmark: true
+       metadata-files:
+         - ../axiom/theme-axiom.yml
+-      filters:
+-        - ../axiom/filters/wordmark-affiliation.lua
+     pdf:
+       pdf-engine: xelatex
+       geometry:

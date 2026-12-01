@@ -18,18 +18,19 @@ Metadata:
   byline, "Axiom Foundation". The wordmark replaces that byline only when the
   two name the same organisation, that is, when the theme's `affiliation`
   equals its `wordmark-alt`. A theme that names another institution keeps
-  its byline beside the wordmark, and so does a theme map without
-  `wordmark-alt`, such as one written for 1.0.0. Author affiliations always
-  print.
+  its byline beside the wordmark. Author affiliations always print.
 - `kicker`: short register line above the title; defaults to `WORKING PAPER`.
 - `revision`: revision number shown with the ISO document date.
 - `status`: Markdown body for the status banner; the format supplies its label.
 - `theme`: Axiom is the sole v1 theme and is already selected. Leave Quarto's
   HTML `theme` override unset; shared values live in `theme-axiom.yml` so a
   future format can point the same partials at one new theme file. A
-  document that sets its own `axiom-theme` replaces the whole map, so it
-  must repeat every key. Without `wordmark-alt`, the wordmark's text
-  alternative is "Axiom Foundation".
+  document can set its own `axiom-theme`. Before Quarto 1.11 that map
+  replaces the theme file's map, so it must repeat every key; a map without
+  `wordmark-alt`, such as one written for 1.0.0, keeps its byline beside the
+  wordmark, and the wordmark's text alternative falls back to "Axiom
+  Foundation". From Quarto 1.11 the two maps merge, and missing keys come
+  from the theme file.
 
 See `example/paper.qmd` for a minimal two-format paper.
 

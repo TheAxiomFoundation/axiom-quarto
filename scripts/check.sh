@@ -160,8 +160,9 @@ actual_text_tex='ActualText={Axiom Foundation}'
 # The wordmark's alt text also reads "Axiom Foundation", so match the span.
 affiliation_html='<span class="affiliation">Axiom Foundation</span>'
 
-# The wordmark's hidden text must not change what the page shows. Compile
-# the kept .tex with and without it and compare page 1 to the pixel.
+# The wordmark's hidden text must reach the PDF without changing what the
+# page shows. Compile the kept .tex with and without it: pypdf must find the
+# text only in the first, and page 1 must match to the pixel.
 hidden_text_is_invisible() {
   local dir="$1" metric differing compare_status=0
   sed 's/\\axiomhiddentext{Axiom Foundation}//' "$dir/paper.tex" >"$dir/hidden-without.tex" || return 1
@@ -175,6 +176,8 @@ hidden_text_is_invisible() {
     (cd "$dir" && xelatex -interaction=nonstopmode -halt-on-error "$job.tex") >"$dir/$job.out" 2>&1 || return 1
     pdftoppm -f 1 -l 1 -r 96 -png -singlefile "$dir/$job.pdf" "$dir/$job" || return 1
   done
+  pypdf_count "$dir/hidden-with.pdf" "Axiom Foundation" plain 1 || return 1
+  pypdf_count "$dir/hidden-without.pdf" "Axiom Foundation" plain 0 || return 1
   metric="$(compare -metric AE "$dir/hidden-with.png" "$dir/hidden-without.png" null: 2>&1)" || compare_status=$?
   if ((compare_status > 1)); then
     printf '# compare failed: %s\n' "$metric"
@@ -455,9 +458,12 @@ if render shortcode-affiliation; then
   check "shortcode-affiliation fixture uses a shortcode" has "$d/paper.qmd" 'affiliation: "{{< meta institution >}}"'
   check "shortcode-affiliation PDF includes the wordmark" has "$d/paper.tex" "$wordmark_tex"
   check "shortcode-affiliation PDF omits the theme byline" lacks "$d/paper.tex" "$theme_affiliation_tex"
+  # A theme byline opens with this; the hidden text's group has no space.
+  check "shortcode-affiliation PDF prints no theme byline" lacks "$d/paper.tex" '{\sffamily\small '
   check "shortcode-affiliation PDF text has the wordmark only" pdf_line_count "$d/paper.pdf" "Axiom Foundation" 1
   check "shortcode-affiliation HTML includes the wordmark" has "$d/paper.html" "$wordmark_html"
   check "shortcode-affiliation HTML omits the theme byline" lacks "$d/paper.html" "$affiliation_html"
+  check "shortcode-affiliation HTML has no affiliations block" lacks "$d/paper.html" "axiom-affiliations"
 fi
 
 # Only the exact text "Axiom Foundation" counts: a longer name and a different

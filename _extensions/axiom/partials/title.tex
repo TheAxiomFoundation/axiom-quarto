@@ -7,8 +7,9 @@
     % The kit file pads its first glyph 26.5 of its 363 units (19.88bp at
     % rsvg-convert's 0.75bp per unit) from the left edge; trimming that keeps
     % the glyph flush with the kicker. The format chooses the image, the Axiom
-    % Foundation lockup, so its label is fixed here and no theme key feeds it;
-    % filters/wordmark-affiliation.lua compares the byline with the same text.
+    % Foundation lockup, so this partial fixes its label and reads no theme
+    % key for it; filters/wordmark-affiliation.lua compares the byline with the
+    % same text.
     \BeginAccSupp{method=pdfstringdef,space,ActualText={Axiom Foundation}}%
     \makebox[0pt][l]{\sffamily\small\axiomhiddentext{Axiom Foundation}}%
     \includegraphics[height=0.45in,trim=19.88bp 0 0 0,alt={Axiom Foundation}]{$axiom-wordmark-file$}%
@@ -35,8 +36,11 @@
     {\sffamily\small
       $for(by-affiliation)$$it.name$$sep$\enspace\textperiodcentered\enspace{}$endfor$\par}
     $elseif(axiom-theme.affiliation)$
-    $-- filters/wordmark-affiliation.lua sets the flag when the affiliation is
-    $-- the wordmark's text; it hides the byline only while the wordmark shows.
+    $-- filters/wordmark-affiliation.lua sets the flag when the metadata
+    $-- theme's affiliation is the wordmark's text and no format variable
+    $-- supplies axiom-theme; a format variable can also set the flag (see
+    $-- the filter's header). This partial reads the flag only while the
+    $-- wordmark shows.
     $if(wordmark)$
     $if(axiom-wordmark-shows-affiliation)$
     $else$

@@ -7,8 +7,9 @@
 
 <header id="title-block-header" class="quarto-title-block axiom-title-block">
   $if(wordmark)$
-  $-- The image is always the Axiom Foundation lockup.
-  <img class="axiom-wordmark" src="$axiom-wordmark-file$" alt="$if(axiom-theme.wordmark-alt)$$axiom-theme.wordmark-alt$$else$Axiom Foundation$endif$">
+  $-- The format chooses the image, the Axiom Foundation lockup, so its label
+  $-- is fixed here and no theme key feeds it.
+  <img class="axiom-wordmark" src="$axiom-wordmark-file$" alt="Axiom Foundation">
   $endif$
 
   <div class="axiom-kicker">
@@ -35,7 +36,7 @@
     $for(by-affiliation)$<span class="affiliation">$it.name$</span>$sep$<span aria-hidden="true"> · </span>$endfor$
   </div>
   $elseif(axiom-wordmark-shows-affiliation)$
-  $-- filters/wordmark-affiliation.lua: the wordmark names the affiliation.
+  $-- filters/wordmark-affiliation.lua: the wordmark shows the same text.
   $elseif(axiom-theme.affiliation)$
   <div class="axiom-affiliations">
     <span class="affiliation">$axiom-theme.affiliation$</span>

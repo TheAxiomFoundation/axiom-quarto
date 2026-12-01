@@ -222,7 +222,8 @@ if render custom-theme; then
   check "custom-theme PDF keeps the wordmark's text" has "$d/paper.tex" "$actual_text_tex"
   check "custom-theme PDF keeps the wordmark's alt text" has_flat "$d/paper.tex" 'alt={Axiom Foundation}]'
   check "custom-theme PDF text has the wordmark" pdf_has_line "$d/paper.pdf" "Axiom Foundation"
-  check "custom-theme PDF prints the theme byline" pdf_has_line "$d/paper.pdf" "Example Institute"
+  check "custom-theme PDF prints the theme byline" has "$d/paper.tex" '\sffamily\small Example Institute\par}'
+  check "custom-theme PDF text has the theme byline" pdf_has_line "$d/paper.pdf" "Example Institute"
   check "custom-theme HTML includes the wordmark with its alt text" has "$d/paper.html" "$wordmark_html"
   check "custom-theme HTML prints the theme byline" has "$d/paper.html" '<span class="affiliation">Example Institute</span>'
 fi
@@ -287,7 +288,8 @@ if render legacy-other; then
   check "legacy-other fixture is the 1.0.0 map" has "$d/paper.qmd" "  wordmark: assets/axiom-wordmark.svg"
   check "legacy-other PDF gives the wordmark its text" has "$d/paper.tex" "$actual_text_tex"
   check "legacy-other PDF gives the wordmark alt text" has_flat "$d/paper.tex" 'alt={Axiom Foundation}]'
-  check "legacy-other PDF prints the theme byline" pdf_has_line "$d/paper.pdf" "Example Institute"
+  check "legacy-other PDF prints the theme byline" has "$d/paper.tex" '\sffamily\small Example Institute\par}'
+  check "legacy-other PDF text has the theme byline" pdf_has_line "$d/paper.pdf" "Example Institute"
   check "legacy-other HTML includes the wordmark with its alt text" has "$d/paper.html" "$wordmark_html"
   check "legacy-other HTML prints the theme byline" has "$d/paper.html" '<span class="affiliation">Example Institute</span>'
 fi
@@ -340,8 +342,46 @@ if render linked-affiliation; then
   check "linked-affiliation HTML prints the linked byline" has "$d/paper.html" '<span class="affiliation"><a href="https://example.invalid/">Axiom Foundation</a></span>'
 fi
 
-# Only the filter sets the flag that hides the byline, so a document cannot
-# hide it by hand with the wordmark off.
+# Other formatting is not plain text either, so its byline prints as written.
+{
+  printf -- '---\ntitle: "Formatted affiliation"\nauthor: Ada Example\n'
+  sed 's|^  affiliation: .*|  affiliation: "**Axiom Foundation**"|' "$root/_extensions/axiom/theme-axiom.yml"
+  printf 'format:\n  axiom-paper-pdf: default\n  axiom-paper-html: default\n---\nBody.\n'
+} | case_document formatted-affiliation
+if render formatted-affiliation; then
+  d="$project/formatted-affiliation"
+  check "formatted-affiliation fixture formats the affiliation" has "$d/paper.qmd" 'affiliation: "**Axiom Foundation**"'
+  check "formatted-affiliation PDF includes the wordmark" has "$d/paper.tex" "$wordmark_tex"
+  check "formatted-affiliation PDF prints the formatted byline" has_flat "$d/paper.tex" '\sffamily\small \textbf{Axiom Foundation}\par}'
+  check "formatted-affiliation PDF text has the wordmark and the byline" pdf_line_count "$d/paper.pdf" "Axiom Foundation" 2
+  check "formatted-affiliation HTML includes the wordmark" has "$d/paper.html" "$wordmark_html"
+  check "formatted-affiliation HTML prints the formatted byline" has "$d/paper.html" '<span class="affiliation"><strong>Axiom Foundation</strong></span>'
+fi
+
+# Only the exact text "Axiom Foundation" counts: a longer name and a different
+# case both print beside the wordmark.
+for spec in "near-miss:Axiom Foundation Europe" "lowercase-affiliation:axiom foundation"; do
+  name="${spec%%:*}"
+  text="${spec#*:}"
+  {
+    printf -- '---\ntitle: "Near miss"\nauthor: Ada Example\n'
+    sed "s|^  affiliation: .*|  affiliation: $text|" "$root/_extensions/axiom/theme-axiom.yml"
+    printf 'format:\n  axiom-paper-pdf: default\n  axiom-paper-html: default\n---\nBody.\n'
+  } | case_document "$name"
+  if render "$name"; then
+    d="$project/$name"
+    check "$name fixture sets the affiliation" has "$d/paper.qmd" "  affiliation: $text"
+    check "$name PDF includes the wordmark" has "$d/paper.tex" "$wordmark_tex"
+    check "$name PDF prints the theme byline" has "$d/paper.tex" "\\sffamily\\small $text\\par}"
+    check "$name PDF text has the theme byline" pdf_has_line "$d/paper.pdf" "$text"
+    check "$name HTML includes the wordmark" has "$d/paper.html" "$wordmark_html"
+    check "$name HTML prints the theme byline" has "$d/paper.html" "<span class=\"affiliation\">$text</span>"
+  fi
+done
+
+# The filter clears a flag that a document sets in metadata, and the partials
+# read the flag only while the wordmark shows. With the wordmark off, a flag
+# set in metadata or as a Pandoc variable leaves the byline in place.
 case_document hand-flag <<'QMD'
 ---
 title: "Hand-set flag"
@@ -360,6 +400,46 @@ if render hand-flag; then
   check "hand-flag PDF prints the theme byline" has "$d/paper.tex" "$theme_affiliation_tex"
   check "hand-flag HTML omits the wordmark" lacks "$d/paper.html" "axiom-wordmark"
   check "hand-flag HTML prints the theme byline" has "$d/paper.html" "$affiliation_html"
+fi
+
+case_document hand-flag-variable <<'QMD'
+---
+title: "Hand-set flag variable"
+author: Ada Example
+wordmark: false
+format:
+  axiom-paper-pdf:
+    variables:
+      axiom-wordmark-shows-affiliation: true
+  axiom-paper-html:
+    variables:
+      axiom-wordmark-shows-affiliation: true
+---
+Body.
+QMD
+if render hand-flag-variable; then
+  d="$project/hand-flag-variable"
+  check "hand-flag-variable PDF omits the wordmark" lacks "$d/paper.tex" "axiom-wordmark"
+  check "hand-flag-variable PDF prints the theme byline" has "$d/paper.tex" "$theme_affiliation_tex"
+  check "hand-flag-variable HTML omits the wordmark" lacks "$d/paper.html" "axiom-wordmark"
+  check "hand-flag-variable HTML prints the theme byline" has "$d/paper.html" "$affiliation_html"
+fi
+
+# With the wordmark on, a flag set in metadata does not hide another
+# institution's byline.
+{
+  printf -- '---\ntitle: "Hand-set flag, wordmark on"\nauthor: Ada Example\n'
+  printf 'axiom-wordmark-shows-affiliation: true\n'
+  sed 's/^  affiliation: .*/  affiliation: Example Institute/' "$root/_extensions/axiom/theme-axiom.yml"
+  printf 'format:\n  axiom-paper-pdf: default\n  axiom-paper-html: default\n---\nBody.\n'
+} | case_document hand-flag-shown
+if render hand-flag-shown; then
+  d="$project/hand-flag-shown"
+  check "hand-flag-shown fixture sets the flag" has "$d/paper.qmd" "axiom-wordmark-shows-affiliation: true"
+  check "hand-flag-shown PDF includes the wordmark" has "$d/paper.tex" "$wordmark_tex"
+  check "hand-flag-shown PDF prints the theme byline" has "$d/paper.tex" '\sffamily\small Example Institute\par}'
+  check "hand-flag-shown HTML includes the wordmark" has "$d/paper.html" "$wordmark_html"
+  check "hand-flag-shown HTML prints the theme byline" has "$d/paper.html" '<span class="affiliation">Example Institute</span>'
 fi
 
 # `wordmark: false` removes it from both formats and restores the byline.

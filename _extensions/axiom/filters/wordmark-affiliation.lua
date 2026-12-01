@@ -2,12 +2,15 @@
 -- lists one. The wordmark's label is always "Axiom Foundation", so while the
 -- wordmark shows, a byline with that text would repeat it. Pandoc templates
 -- cannot compare strings, so this filter sets axiom-wordmark-shows-affiliation
--- for the partials. It sets the flag only while the wordmark shows and the
--- theme's affiliation is the plain text "Axiom Foundation". Any other
--- affiliation prints, and so does one with a link or other markup.
+-- when the theme's affiliation is the plain text "Axiom Foundation". Any other
+-- affiliation prints, and so does one with a link or other markup. The
+-- partials decide whether the wordmark shows, and read the flag only while it
+-- does.
 --
--- The filter owns the flag: it clears any value a document sets, so a byline
--- cannot be hidden by hand.
+-- The filter owns the flag in metadata: it clears any value a document sets
+-- there. A Pandoc variable of the same name (a format's `variables:` or `-V`)
+-- outranks metadata, and a filter cannot clear it. The partials ignore the
+-- flag while the wordmark is off, so no hand-set value hides the byline then.
 --
 -- Adapted from PolicyEngine/policyengine-quarto#2 at acc13cc, which compares
 -- the affiliation with the theme's wordmark-alt. Axiom's formats choose the
@@ -15,13 +18,6 @@
 local flag = "axiom-wordmark-shows-affiliation"
 -- The label both partials give the wordmark.
 local wordmark_label = "Axiom Foundation"
-
-local function shown(wordmark)
-  if wordmark == nil or wordmark == false then
-    return false
-  end
-  return pandoc.utils.stringify(wordmark) ~= ""
-end
 
 -- The text of a value with no markup: a string, or inlines that are only
 -- words and spaces. Anything else returns nil.
@@ -41,10 +37,7 @@ local function plain_text(value)
   return pandoc.utils.stringify(value)
 end
 
-local function wordmark_shows_affiliation(meta)
-  if not shown(meta.wordmark) then
-    return false
-  end
+local function affiliation_is_label(meta)
   local theme = meta["axiom-theme"]
   if pandoc.utils.type(theme) ~= "table" then
     return false
@@ -53,7 +46,7 @@ local function wordmark_shows_affiliation(meta)
 end
 
 function Meta(meta)
-  if wordmark_shows_affiliation(meta) then
+  if affiliation_is_label(meta) then
     meta[flag] = true
   else
     meta[flag] = nil

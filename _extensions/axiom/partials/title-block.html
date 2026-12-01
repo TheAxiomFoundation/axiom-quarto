@@ -35,12 +35,21 @@
   <div class="axiom-affiliations">
     $for(by-affiliation)$<span class="affiliation">$it.name$</span>$sep$<span aria-hidden="true"> · </span>$endfor$
   </div>
-  $elseif(axiom-wordmark-shows-affiliation)$
-  $-- filters/wordmark-affiliation.lua: the wordmark shows the same text.
   $elseif(axiom-theme.affiliation)$
+  $-- filters/wordmark-affiliation.lua sets the flag when the affiliation is the
+  $-- wordmark's text; it hides the byline only while the wordmark shows.
+  $if(wordmark)$
+  $if(axiom-wordmark-shows-affiliation)$
+  $else$
   <div class="axiom-affiliations">
     <span class="affiliation">$axiom-theme.affiliation$</span>
   </div>
+  $endif$
+  $else$
+  <div class="axiom-affiliations">
+    <span class="affiliation">$axiom-theme.affiliation$</span>
+  </div>
+  $endif$
   $endif$
 
   $if(revision)$

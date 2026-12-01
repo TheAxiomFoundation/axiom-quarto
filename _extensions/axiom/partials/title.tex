@@ -33,10 +33,17 @@
     $if(by-affiliation)$
     {\sffamily\small
       $for(by-affiliation)$$it.name$$sep$\enspace\textperiodcentered\enspace{}$endfor$\par}
-    $elseif(axiom-wordmark-shows-affiliation)$
-    $-- filters/wordmark-affiliation.lua: the wordmark shows the same text.
     $elseif(axiom-theme.affiliation)$
+    $-- filters/wordmark-affiliation.lua sets the flag when the affiliation is
+    $-- the wordmark's text; it hides the byline only while the wordmark shows.
+    $if(wordmark)$
+    $if(axiom-wordmark-shows-affiliation)$
+    $else$
     {\sffamily\small $axiom-theme.affiliation$\par}
+    $endif$
+    $else$
+    {\sffamily\small $axiom-theme.affiliation$\par}
+    $endif$
     $endif$
     $if(revision)$
     {\axiommono\fontsize{8}{10}\selectfont Revision $revision$$if(date-meta)$\enspace\textperiodcentered\enspace{}$date-meta$$elseif(date)$\enspace\textperiodcentered\enspace{}$date$$endif$\par}

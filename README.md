@@ -20,8 +20,9 @@ Metadata:
   replaces that byline only when the affiliation is exactly the plain text
   "Axiom Foundation". Any other affiliation prints beside the wordmark, and so
   does one with a link or other formatting. Author affiliations print by name
-  only: one given only as a department prints an empty entry in HTML and
-  nothing in the PDF.
+  only: one given only as a department prints as an empty entry in both
+  formats (beside another affiliation, a lone separator shows), so the
+  department never appears.
 - `kicker`: short register line above the title; defaults to `WORKING PAPER`.
 - `revision`: revision number shown with the ISO document date.
 - `status`: Markdown body for the status banner; the format supplies its label.
@@ -29,11 +30,12 @@ Metadata:
   HTML `theme` override unset; shared values live in `theme-axiom.yml` so a
   future format can point the same partials at one new theme file. A
   document can set its own `axiom-theme`. Before Quarto 1.11 that map
-  replaces the theme file's map, so a key it leaves out is unset: without the
-  four accent keys the PDF does not build and the HTML loses its accent
-  colours, and without `affiliation` no byline prints. From Quarto 1.11 the
-  two maps merge, and missing keys come from the theme file. The wordmark's
-  text does not come from the theme, so a `wordmark-alt` key is ignored.
+  replaces the theme file's map, so a key it leaves out is unset: without
+  `accent-tex` or `accent-hover-tex` the PDF does not build, without
+  `accent-css` or `accent-hover-css` the HTML loses its accent colours, and
+  without `affiliation` no byline prints. From Quarto 1.11 the two maps
+  merge, and missing keys come from the theme file. The wordmark's text does
+  not come from the theme, so a `wordmark-alt` key is ignored.
 
 See `example/paper.qmd` for a minimal two-format paper.
 

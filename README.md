@@ -15,32 +15,52 @@ Metadata:
   blocks; defaults to `true`. Set `wordmark: false` to omit it from a
   document, or set it under one format to omit it there only. Its text
   alternative is always "Axiom Foundation". When no author lists an
-  affiliation, the title block prints the theme's `affiliation` as a byline,
-  "Axiom Foundation" in the shipped theme. While the wordmark shows, it
-  replaces that byline only when the affiliation is exactly the plain text
-  "Axiom Foundation". Any other affiliation prints beside the wordmark, and so
-  does one with a link or other formatting. Author affiliations print by name
-  only: one given only as a department prints as an empty entry in both
-  formats (beside another affiliation, a lone separator shows), so the
-  department never appears.
+  affiliation, the extension prints the theme's `affiliation` as a byline,
+  "Axiom Foundation" in the shipped theme. While the wordmark shows, the
+  extension omits that byline only when the affiliation is exactly the plain
+  text "Axiom Foundation" once Quarto resolves shortcodes. Any other
+  affiliation prints beside the wordmark, and so does one with a link or
+  other formatting. A Pandoc variable for the extension's internal flag,
+  `axiom-wordmark-shows-affiliation`, takes precedence over that rule. While
+  the wordmark shows, the extension omits any theme byline when the flag is
+  `true` under a format's `variables:` or has any value from `-V`, "false"
+  included. It prints the byline, even "Axiom Foundation", when the flag is
+  YAML `false` under `variables:`.
+  Author affiliations print by name only. When an author's affiliation has
+  only a department, the extension prints an empty entry in HTML and
+  nothing in the PDF, so the department never appears; beside another
+  affiliation, it prints a lone separator in both formats
+  ([#4](https://github.com/TheAxiomFoundation/axiom-quarto/issues/4)).
 - `kicker`: short register line above the title; defaults to `WORKING PAPER`.
 - `revision`: revision number shown with the ISO document date.
 - `status`: Markdown body for the status banner; the format supplies its label.
-- `theme`: Axiom is the sole v1 theme and is already selected. Leave Quarto's
-  HTML `theme` override unset; shared values live in `theme-axiom.yml` so a
-  future format can point the same partials at one new theme file. A
-  document can set its own `axiom-theme`. Before Quarto 1.11 that map
-  replaces the theme file's map, so a key it leaves out is unset: without
-  `accent-tex` or `accent-hover-tex` the PDF does not build, without
-  `accent-css` or `accent-hover-css` the HTML loses its accent colours, and
-  without `affiliation` no byline prints. From Quarto 1.11 the two maps
-  merge, and missing keys come from the theme file. The wordmark's text does
-  not come from the theme, so a `wordmark-alt` key is ignored.
+- `theme`: Axiom is the sole v1 theme, and the formats already select it.
+  Leave Quarto's HTML `theme` override unset; shared values live in
+  `theme-axiom.yml` so a future format can point the same partials at one
+  new theme file. A document can set its own `axiom-theme`. Before 1.11,
+  Quarto replaces the theme file's map with the document's, so a key the
+  document leaves out has no value: without `accent-tex` or
+  `accent-hover-tex` the PDF does not build, without `accent-css` or
+  `accent-hover-css` the HTML loses its accent colours, and without
+  `affiliation` no byline prints. Quarto 1.11 and later merge the two maps
+  for a document in a subfolder of a Quarto project, and missing keys come
+  from the theme file. For a document at the project root or outside any
+  project, they still replace the theme file's map: with only
+  `axiom-theme.affiliation`, the HTML loses both accent colours and the PDF
+  does not build. An `axiom-theme` map under a format's `variables:`
+  outranks both maps, and the extension prints its byline beside the
+  wordmark, even "Axiom Foundation", unless it omits the byline under the
+  flag settings above. The wordmark's text does not come from the theme, so
+  the extension ignores a `wordmark-alt` key.
 
 See `example/paper.qmd` for a minimal two-format paper.
 
 PDF rendering copies `fonts/` beside the source document. Add that copy to
-`.gitignore`. The PDF includes the vector wordmark directly from the extension.
+`.gitignore`. The PDF includes the vector wordmark directly from the extension,
+and while the wordmark is on, the PDF build needs the TeX packages graphicx
+and accsupp. The formats build PDFs with XeLaTeX. With another `pdf-engine`,
+such as LuaLaTeX, text extractors find no "Axiom Foundation" in a title block
+whose wordmark replaces the byline.
 HTML links to the extension's SVG. When publishing a Quarto project with an
 output directory, publish the whole output directory so the SVG goes with the
 page. Set `embed-resources: true` for a standalone HTML file.
@@ -49,8 +69,9 @@ page. Set `embed-resources: true` for a standalone HTML file.
 
 `scripts/check.sh` validates the SVG assets, confirms the committed PDF
 wordmark still matches the SVG, and renders test documents in every paper
-format with and without the wordmark. It needs Quarto, XeLaTeX, xmllint,
-rsvg-convert, Poppler tools and ImageMagick. CI runs it on every pull request.
+format with and without the wordmark. It needs Git, Quarto, XeLaTeX with the
+graphicx and accsupp packages, xmllint, rsvg-convert, Poppler tools,
+ImageMagick, and Python 3 with pypdf. CI runs it on every pull request.
 
 `_extensions/axiom/assets/axiom-wordmark.svg` is the full lockup from the
 [Axiom brand kit](https://github.com/TheAxiomFoundation/axiom-brand),

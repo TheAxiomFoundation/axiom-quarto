@@ -185,6 +185,17 @@ hidden_text_is_invisible() {
   [[ "$differing" == 0 ]]
 }
 
+# The wordmark's height in the compiled stylesheet that the page links.
+wordmark_css_height() {
+  local href rule
+  href="$(grep -o 'href="[^"]*/bootstrap-[^"]*\.min\.css"' "$1/paper.html" | head -n 1)" || return 1
+  href="${href#href=\"}"
+  rule="$(grep -o '\.axiom-wordmark{[^}]*}' "$1/${href%\"}")" || return 1
+  printf '# %s\n' "$rule"
+  grep -qE -- "--axiom-wordmark-height: *$2;" <<<"$rule" &&
+    grep -qE -- '[{;]height: *var\(--axiom-wordmark-height\)' <<<"$rule"
+}
+
 # The shipped example: wordmark by default, author affiliation kept.
 mkdir -p "$project/example"
 cp "$root/example/paper.qmd" "$project/example/"
@@ -233,6 +244,7 @@ if render no-affiliation; then
   check "no-affiliation HTML includes the wordmark" has "$d/paper.html" "$wordmark_html"
   check "no-affiliation HTML omits the theme byline" lacks "$d/paper.html" "$affiliation_html"
   check "no-affiliation HTML has no empty affiliations block" lacks "$d/paper.html" "axiom-affiliations"
+  check "no-affiliation HTML sizes the wordmark 3rem high" wordmark_css_height "$d" 3rem
 fi
 
 # An author affiliation prints beside the wordmark, whatever it names.

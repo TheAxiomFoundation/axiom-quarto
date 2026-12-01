@@ -3,6 +3,19 @@
   \begingroup
   \setlength{\parindent}{0pt}%
   \begin{flushleft}
+    $if(wordmark)$
+    % The kit file pads its first glyph 26.5 of its 363 units (19.88bp at
+    % rsvg-convert's 0.75bp per unit) from the left edge; trimming that keeps
+    % the glyph flush with the kicker. The extension always shows the Axiom
+    % Foundation lockup, so this partial fixes its label and reads no theme
+    % key for it; filters/wordmark-affiliation.lua compares the byline with the
+    % same text.
+    \BeginAccSupp{method=pdfstringdef,space,ActualText={Axiom Foundation}}%
+    \makebox[0pt][l]{\sffamily\small\axiomhiddentext{Axiom Foundation}}%
+    \includegraphics[height=0.45in,trim=19.88bp 0 0 0,alt={Axiom Foundation}]{$axiom-wordmark-file$}%
+    \EndAccSupp{}\par
+    \vspace{1.3em}
+    $endif$
     {\axiommono\fontsize{7}{9}\selectfont
       {\color{axiomaccent}\S}\hspace{0.7em}%
       \MakeUppercase{$if(kicker)$$kicker$$else$WORKING PAPER$endif$}\par}
@@ -23,7 +36,19 @@
     {\sffamily\small
       $for(by-affiliation)$$it.name$$sep$\enspace\textperiodcentered\enspace{}$endfor$\par}
     $elseif(axiom-theme.affiliation)$
+    $-- filters/wordmark-affiliation.lua sets the flag when the theme's
+    $-- affiliation in metadata is the wordmark's text and axiom-theme is not
+    $-- a Pandoc variable. An author can also set the flag as a Pandoc
+    $-- variable (see the filter's header). This partial reads the flag only
+    $-- while the wordmark shows.
+    $if(wordmark)$
+    $if(axiom-wordmark-shows-affiliation)$
+    $else$
     {\sffamily\small $axiom-theme.affiliation$\par}
+    $endif$
+    $else$
+    {\sffamily\small $axiom-theme.affiliation$\par}
+    $endif$
     $endif$
     $if(revision)$
     {\axiommono\fontsize{8}{10}\selectfont Revision $revision$$if(date-meta)$\enspace\textperiodcentered\enspace{}$date-meta$$elseif(date)$\enspace\textperiodcentered\enspace{}$date$$endif$\par}

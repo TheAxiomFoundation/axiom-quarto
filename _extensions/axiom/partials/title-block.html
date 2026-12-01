@@ -6,6 +6,12 @@
 </style>
 
 <header id="title-block-header" class="quarto-title-block axiom-title-block">
+  $if(wordmark)$
+  $-- The extension always shows the Axiom Foundation lockup, so this
+  $-- partial fixes its label and reads no theme key for it.
+  <img class="axiom-wordmark" src="$axiom-wordmark-file$" alt="Axiom Foundation">
+  $endif$
+
   <div class="axiom-kicker">
     <span class="axiom-kicker-mark" aria-hidden="true">§</span>
     <span>$if(kicker)$$kicker$$else$WORKING PAPER$endif$</span>
@@ -25,13 +31,29 @@
   </div>
   $endif$
 
-  <div class="axiom-affiliations">
   $if(by-affiliation)$
+  <div class="axiom-affiliations">
     $for(by-affiliation)$<span class="affiliation">$it.name$</span>$sep$<span aria-hidden="true"> · </span>$endfor$
-  $elseif(axiom-theme.affiliation)$
-    <span class="affiliation">$axiom-theme.affiliation$</span>
-  $endif$
   </div>
+  $elseif(axiom-theme.affiliation)$
+  $-- filters/wordmark-affiliation.lua sets the flag when the theme's
+  $-- affiliation in metadata is the wordmark's text and axiom-theme is not
+  $-- a Pandoc variable. An author can also set the flag as a Pandoc
+  $-- variable (see the filter's header). This partial reads the flag only
+  $-- while the wordmark shows.
+  $if(wordmark)$
+  $if(axiom-wordmark-shows-affiliation)$
+  $else$
+  <div class="axiom-affiliations">
+    <span class="affiliation">$axiom-theme.affiliation$</span>
+  </div>
+  $endif$
+  $else$
+  <div class="axiom-affiliations">
+    <span class="affiliation">$axiom-theme.affiliation$</span>
+  </div>
+  $endif$
+  $endif$
 
   $if(revision)$
   <div class="axiom-revision">Revision $revision$$if(date-meta)$ <span aria-hidden="true">·</span> $date-meta$$endif$</div>

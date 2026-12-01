@@ -14,9 +14,17 @@ $if(wordmark)$
 \@ifundefined{KV@Gin@alt}{\define@key{Gin}{alt}{}}{}
 \makeatother
 % The alt key does nothing without PDF tagging. The ActualText span carries
-% the wordmark's text, and accsupp's invisible space lets text extractors
-% such as Poppler read the replacement text from the span.
+% the wordmark's text for extractors that honour it, such as Poppler.
 \usepackage{accsupp}
+% Extractors that ignore ActualText, such as pypdf, read the span's content
+% instead, so the span also holds the text in render mode 3: drawn invisibly,
+% but still extractable. The \special is xdvipdfmx's, so another engine
+% writes no hidden text rather than visible text.
+\ifdefined\XeTeXversion
+  \newcommand{\axiomhiddentext}[1]{\special{pdf:code 3 Tr}#1\special{pdf:code 0 Tr}}
+\else
+  \newcommand{\axiomhiddentext}[1]{}
+\fi
 $endif$
 
 \setmainfont[

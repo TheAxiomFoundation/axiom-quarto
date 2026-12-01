@@ -38,6 +38,15 @@ jobs:
         with:
           version: ${{ matrix.quarto }}
 
+      # check.sh counts the stock PDF's text with pypdf, which ignores
+      # ActualText. Pinned to the release the round 3 review used.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install pypdf
+        run: python3 -m pip install pypdf==6.21.4
+
       - run: scripts/check.sh
 
       # Reviewers judge the title block from these images; they are not checks.

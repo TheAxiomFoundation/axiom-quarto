@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Validate the wordmark assets, then render test documents in every paper
 # format with and without the wordmark and check each title block. Needs git,
-# quarto, xelatex, xmllint, rsvg-convert, Poppler tools, and ImageMagick's
-# identify and compare.
+# quarto, xelatex, xmllint, rsvg-convert, Poppler tools, ImageMagick's
+# identify and compare, and Python 3 with pypdf ($PYTHON, default python3).
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -32,6 +32,27 @@ pdf_line_count() {
   local text
   text="$(pdftotext -f 1 -l 1 -raw "$1" -)" || return 1
   [[ "$(grep -cFx -- "$2" <<<"$text" || true)" == "$3" ]]
+}
+# Counts a phrase in page 1's text with whitespace runs collapsed, for
+# pdftotext in its default, -layout or -raw mode.
+pdftotext_count() {
+  local text count
+  text="$(pdftotext -f 1 -l 1 $3 "$1" -)" || return 1
+  count="$(tr -s '[:space:]' ' ' <<<"$text" | grep -oF -- "$2" | wc -l | tr -d ' ')"
+  printf '# pdftotext %s: %s\n' "${3:-default}" "$count"
+  [[ "$count" == "$4" ]]
+}
+# The same count from pypdf, which ignores ActualText, in its plain or layout
+# mode. Layout mode pads words with extra spaces, on main's byline too.
+python="${PYTHON:-python3}"
+pypdf_count() {
+  local count
+  count="$("$python" -c 'import re, sys
+from pypdf import PdfReader
+text = PdfReader(sys.argv[1]).pages[0].extract_text(extraction_mode=sys.argv[2])
+print(re.sub(r"\s+", " ", text).count(sys.argv[3]))' "$1" "$3" "$2")" || return 1
+  printf '# pypdf %s: %s\n' "$3" "$count"
+  [[ "$count" == "$4" ]]
 }
 # Lists the URIs of link annotations, which pdftotext does not show.
 pdf_has_url() { pdfinfo -url "$1" | grep -qF -- "$2"; }
@@ -139,6 +160,31 @@ actual_text_tex='ActualText={Axiom Foundation}'
 # The wordmark's alt text also reads "Axiom Foundation", so match the span.
 affiliation_html='<span class="affiliation">Axiom Foundation</span>'
 
+# The wordmark's hidden text must not change what the page shows. Compile
+# the kept .tex with and without it and compare page 1 to the pixel.
+hidden_text_is_invisible() {
+  local dir="$1" metric differing compare_status=0
+  sed 's/\\axiomhiddentext{Axiom Foundation}//' "$dir/paper.tex" >"$dir/hidden-without.tex" || return 1
+  cp "$dir/paper.tex" "$dir/hidden-with.tex" || return 1
+  if cmp -s "$dir/hidden-with.tex" "$dir/hidden-without.tex"; then
+    printf '# paper.tex has no hidden text to remove\n'
+    return 1
+  fi
+  local job
+  for job in hidden-with hidden-without; do
+    (cd "$dir" && xelatex -interaction=nonstopmode -halt-on-error "$job.tex") >"$dir/$job.out" 2>&1 || return 1
+    pdftoppm -f 1 -l 1 -r 96 -png -singlefile "$dir/$job.pdf" "$dir/$job" || return 1
+  done
+  metric="$(compare -metric AE "$dir/hidden-with.png" "$dir/hidden-without.png" null: 2>&1)" || compare_status=$?
+  if ((compare_status > 1)); then
+    printf '# compare failed: %s\n' "$metric"
+    return 1
+  fi
+  read -r differing _ <<<"$metric"
+  printf '# %s pixels differ\n' "$differing"
+  [[ "$differing" == 0 ]]
+}
+
 # The shipped example: wordmark by default, author affiliation kept.
 mkdir -p "$project/example"
 cp "$root/example/paper.qmd" "$project/example/"
@@ -177,6 +223,13 @@ if render no-affiliation; then
   check "no-affiliation PDF gives the wordmark its text" has "$d/paper.tex" "$actual_text_tex"
   check "no-affiliation PDF exposes the wordmark in extracted text" pdf_has_line "$d/paper.pdf" "Axiom Foundation"
   check "no-affiliation PDF omits the theme byline" lacks "$d/paper.tex" "$theme_affiliation_tex"
+  for mode in "" -layout -raw; do
+    check "no-affiliation PDF gives pdftotext${mode:+ $mode} one Axiom Foundation" pdftotext_count "$d/paper.pdf" "Axiom Foundation" "$mode" 1
+  done
+  for mode in plain layout; do
+    check "no-affiliation PDF gives pypdf ($mode) one Axiom Foundation" pypdf_count "$d/paper.pdf" "Axiom Foundation" "$mode" 1
+  done
+  check "no-affiliation PDF hides the wordmark's text from view" hidden_text_is_invisible "$d"
   check "no-affiliation HTML includes the wordmark" has "$d/paper.html" "$wordmark_html"
   check "no-affiliation HTML omits the theme byline" lacks "$d/paper.html" "$affiliation_html"
   check "no-affiliation HTML has no empty affiliations block" lacks "$d/paper.html" "axiom-affiliations"
@@ -356,6 +409,26 @@ if render formatted-affiliation; then
   check "formatted-affiliation PDF text has the wordmark and the byline" pdf_line_count "$d/paper.pdf" "Axiom Foundation" 2
   check "formatted-affiliation HTML includes the wordmark" has "$d/paper.html" "$wordmark_html"
   check "formatted-affiliation HTML prints the formatted byline" has "$d/paper.html" '<span class="affiliation"><strong>Axiom Foundation</strong></span>'
+fi
+
+# A format's own axiom-theme variable outranks the metadata, so the filter
+# leaves the flag unset and that theme's byline prints beside the wordmark,
+# though the metadata still names "Axiom Foundation".
+{
+  printf -- '---\ntitle: "Variable theme"\nauthor: Ada Example\nformat:\n'
+  for format in axiom-paper-pdf axiom-paper-html; do
+    printf '  %s:\n    variables:\n' "$format"
+    sed -e 's/^  affiliation: .*/  affiliation: Example Institute/' -e 's/^/      /' "$root/_extensions/axiom/theme-axiom.yml"
+  done
+  printf -- '---\nBody.\n'
+} | case_document variable-theme
+if render variable-theme; then
+  d="$project/variable-theme"
+  check "variable-theme fixture sets the theme under variables" has "$d/paper.qmd" "        affiliation: Example Institute"
+  check "variable-theme PDF includes the wordmark" has "$d/paper.tex" "$wordmark_tex"
+  check "variable-theme PDF prints the variable's byline" has "$d/paper.tex" '\sffamily\small Example Institute\par}'
+  check "variable-theme HTML includes the wordmark" has "$d/paper.html" "$wordmark_html"
+  check "variable-theme HTML prints the variable's byline" has "$d/paper.html" '<span class="affiliation">Example Institute</span>'
 fi
 
 # Only the exact text "Axiom Foundation" counts: a longer name and a different

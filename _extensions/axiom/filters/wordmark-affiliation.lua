@@ -7,9 +7,16 @@
 -- partials decide whether the wordmark shows, and read the flag only while it
 -- does.
 --
+-- A format's `variables:` (or `-V`) can set an axiom-theme value, and the
+-- template then reads it instead of the metadata. The filter does not compare
+-- that value: whenever one is set, it leaves the flag unset, so the byline the
+-- variable names prints, even "Axiom Foundation".
+--
 -- The filter owns the flag in metadata: it clears any value a document sets
 -- there. A Pandoc variable of the same name (a format's `variables:` or `-V`)
--- outranks metadata, and a filter cannot clear it. The partials ignore the
+-- outranks metadata, and a filter can read it but not clear it. Set to true,
+-- it hides any theme byline while the wordmark shows; set to false, it prints
+-- the "Axiom Foundation" byline beside the wordmark. The partials ignore the
 -- flag while the wordmark is off, so no hand-set value hides the byline then.
 --
 -- Adapted from PolicyEngine/policyengine-quarto#2 at acc13cc, which compares
@@ -45,8 +52,15 @@ local function affiliation_is_label(meta)
   return plain_text(theme.affiliation) == wordmark_label
 end
 
+-- False when a Pandoc variable supplies the axiom-theme value the template
+-- reads.
+local function theme_from_metadata()
+  local variables = PANDOC_WRITER_OPTIONS and PANDOC_WRITER_OPTIONS.variables
+  return variables == nil or variables["axiom-theme"] == nil
+end
+
 function Meta(meta)
-  if affiliation_is_label(meta) then
+  if theme_from_metadata() and affiliation_is_label(meta) then
     meta[flag] = true
   else
     meta[flag] = nil

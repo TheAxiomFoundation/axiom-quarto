@@ -43,7 +43,8 @@ pdftotext_count() {
   [[ "$count" == "$4" ]]
 }
 # The same count from pypdf, which ignores ActualText, in its plain or layout
-# mode. Layout mode pads words with extra spaces, on main's byline too.
+# mode. Layout mode pads words with extra spaces, so the count collapses runs
+# of whitespace first.
 python="${PYTHON:-python3}"
 pypdf_count() {
   local count
@@ -410,7 +411,8 @@ if render linked-affiliation; then
   check "linked-affiliation HTML prints the linked byline" has "$d/paper.html" '<span class="affiliation"><a href="https://example.invalid/">Axiom Foundation</a></span>'
 fi
 
-# Other formatting is not plain text either, so its byline prints as written.
+# Other formatting is not plain text either, so the partials print its byline
+# as written.
 {
   printf -- '---\ntitle: "Formatted affiliation"\nauthor: Ada Example\n'
   sed 's|^  affiliation: .*|  affiliation: "**Axiom Foundation**"|' "$root/_extensions/axiom/theme-axiom.yml"
@@ -426,9 +428,9 @@ if render formatted-affiliation; then
   check "formatted-affiliation HTML prints the formatted byline" has "$d/paper.html" '<span class="affiliation"><strong>Axiom Foundation</strong></span>'
 fi
 
-# A format's own axiom-theme variable outranks the metadata, so the filter
-# leaves the flag unset and that theme's byline prints beside the wordmark,
-# though the metadata still names "Axiom Foundation".
+# An axiom-theme variable under a format outranks the metadata, so the filter
+# leaves the flag unset and the partials print that theme's byline beside the
+# wordmark, though the metadata still names "Axiom Foundation".
 {
   printf -- '---\ntitle: "Variable theme"\nauthor: Ada Example\nformat:\n'
   for format in axiom-paper-pdf axiom-paper-html; do
@@ -446,8 +448,9 @@ if render variable-theme; then
   check "variable-theme HTML prints the variable's byline" has "$d/paper.html" '<span class="affiliation">Example Institute</span>'
 fi
 
-# The filter runs after shortcodes resolve, so an affiliation that a shortcode
-# fills with "Axiom Foundation" is the wordmark's text too.
+# Quarto runs the filter after it resolves shortcodes, so the filter treats an
+# affiliation that a shortcode fills with "Axiom Foundation" as the wordmark's
+# text.
 {
   printf -- '---\ntitle: "Shortcode affiliation"\nauthor: Ada Example\ninstitution: Axiom Foundation\n'
   sed 's/^  affiliation: .*/  affiliation: "{{< meta institution >}}"/' "$root/_extensions/axiom/theme-axiom.yml"

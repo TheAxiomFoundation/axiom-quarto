@@ -6,7 +6,7 @@
     $if(wordmark)$
     % The kit file pads its first glyph 26.5 of its 363 units (19.88bp at
     % rsvg-convert's 0.75bp per unit) from the left edge; trimming that keeps
-    % the glyph flush with the kicker. The format chooses the image, the Axiom
+    % the glyph flush with the kicker. The extension always shows the Axiom
     % Foundation lockup, so this partial fixes its label and reads no theme
     % key for it; filters/wordmark-affiliation.lua compares the byline with the
     % same text.
@@ -36,11 +36,11 @@
     {\sffamily\small
       $for(by-affiliation)$$it.name$$sep$\enspace\textperiodcentered\enspace{}$endfor$\par}
     $elseif(axiom-theme.affiliation)$
-    $-- filters/wordmark-affiliation.lua sets the flag when the metadata
-    $-- theme's affiliation is the wordmark's text and no format variable
-    $-- supplies axiom-theme; a format variable can also set the flag (see
-    $-- the filter's header). This partial reads the flag only while the
-    $-- wordmark shows.
+    $-- filters/wordmark-affiliation.lua sets the flag when the theme's
+    $-- affiliation in metadata is the wordmark's text and axiom-theme is not
+    $-- a Pandoc variable. An author can also set the flag as a Pandoc
+    $-- variable (see the filter's header). This partial reads the flag only
+    $-- while the wordmark shows.
     $if(wordmark)$
     $if(axiom-wordmark-shows-affiliation)$
     $else$

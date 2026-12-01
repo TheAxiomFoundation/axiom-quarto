@@ -9,19 +9,20 @@
 -- does. Any other affiliation prints, and so does one with a link or other
 -- markup, unless a Pandoc variable sets the flag (see below).
 --
--- A format's `variables:` (or `-V`) can set an axiom-theme value, and the
--- template then reads it instead of the metadata. The filter does not compare
--- that value: whenever one is set, it leaves the flag unset, so the byline the
--- variable names prints, even "Axiom Foundation".
+-- An author can give axiom-theme as a Pandoc variable, under a format's
+-- `variables:` or with `-V`, and the partials then read it instead of the
+-- metadata. The filter does not compare that value: whenever axiom-theme is
+-- a Pandoc variable, the filter leaves the flag unset, and the partials print
+-- the variable's byline, even "Axiom Foundation".
 --
 -- The filter owns the flag in metadata: it clears any value a document sets
 -- there. A Pandoc variable of the same name outranks metadata, and a filter
 -- can read it but not clear it. While the wordmark shows, the partials hide
--- any theme byline when a format's `variables:` sets the flag to true, or
--- `-V` sets it to any value, "false" included; they print the byline, even
--- "Axiom Foundation", when `variables:` sets it to YAML false. The partials
--- ignore the flag while the wordmark is off, so no hand-set value hides the
--- byline then.
+-- any theme byline when that variable is YAML true or any non-empty text,
+-- "false" included, whether it comes from a format's `variables:` or from
+-- `-V`. They print the byline, even "Axiom Foundation", when it is YAML false
+-- or empty. The partials ignore the flag while the wordmark is off, so no
+-- hand-set value hides the byline then.
 --
 -- Adapted from PolicyEngine/policyengine-quarto#2 at acc13cc, which compares
 -- the affiliation with the theme's wordmark-alt. Axiom's formats choose the

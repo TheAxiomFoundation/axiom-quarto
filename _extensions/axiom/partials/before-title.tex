@@ -13,13 +13,13 @@ $if(wordmark)$
 \makeatletter
 \@ifundefined{KV@Gin@alt}{\define@key{Gin}{alt}{}}{}
 \makeatother
-% The alt key does nothing without PDF tagging. The ActualText span carries
+% Without PDF tagging, LaTeX ignores the alt key. The ActualText span holds
 % the wordmark's text for extractors that honour it, such as Poppler.
 \usepackage{accsupp}
 % Extractors that ignore ActualText, such as pypdf, read the span's content
-% instead, so the span also holds the text in render mode 3: drawn invisibly,
-% but still extractable. The \special is xdvipdfmx's, so another engine
-% writes no hidden text rather than visible text.
+% instead, so the span also holds the text in render mode 3, which a viewer
+% does not draw and an extractor still reads. The \special is xdvipdfmx's, so
+% under another engine the macro writes no text rather than visible text.
 \ifdefined\XeTeXversion
   \newcommand{\axiomhiddentext}[1]{\special{pdf:code 3 Tr}#1\special{pdf:code 0 Tr}}
 \else

@@ -10,8 +10,8 @@ contributes:
       wordmark: true
       metadata-files:
         - theme-axiom.yml
-      # After Quarto resolves shortcodes, so the byline check sees the text
-      # they produce.
+      # Quarto runs this filter after it resolves shortcodes, so the filter
+      # compares the text that shortcodes produce.
       filters:
         - path: filters/wordmark-affiliation.lua
           at: post-quarto

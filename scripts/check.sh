@@ -87,6 +87,20 @@ pdf_matches_svg() {
 }
 check "axiom-wordmark.pdf matches a fresh conversion of the SVG" pdf_matches_svg
 
+# The drift check rasterizes only the first page, so a second page or an
+# embedded bitmap could pass it. The asset must stay one vector page.
+pdf_is_one_vector_page() {
+  local info pages listing images
+  info="$(pdfinfo "$1")" || return 1
+  pages="$(sed -n 's/^Pages: *//p' <<<"$info")"
+  listing="$(pdfimages -list "$1")" || return 1
+  # pdfimages prints a header and a dashed rule, then one row per image.
+  images="$(awk 'rule { n++ } /^-+$/ { rule = 1 } END { print rule ? n + 0 : "unknown" }' <<<"$listing")"
+  printf '# %s page(s), %s image(s)\n' "${pages:-unknown}" "$images"
+  [[ "$pages" == 1 && "$images" == 0 ]]
+}
+check "axiom-wordmark.pdf is one vector page" pdf_is_one_vector_page "$assets/axiom-wordmark.pdf"
+
 project="$work/project"
 mkdir -p "$project"
 cp -R "$root/_extensions" "$project/"
@@ -154,6 +168,43 @@ if render no-affiliation; then
   check "no-affiliation HTML includes the wordmark" has "$d/paper.html" "$wordmark_html"
   check "no-affiliation HTML omits the theme byline" lacks "$d/paper.html" "$affiliation_html"
   check "no-affiliation HTML has no empty affiliations block" lacks "$d/paper.html" "axiom-affiliations"
+fi
+
+# An author affiliation prints beside the wordmark, whatever it names.
+case_document other-institution <<'QMD'
+---
+title: "Other institution"
+author:
+  - name: Ada Example
+    affiliations:
+      - name: Example University
+format:
+  axiom-paper-pdf: default
+  axiom-paper-html: default
+---
+Body.
+QMD
+if render other-institution; then
+  d="$project/other-institution"
+  check "other-institution PDF includes the wordmark" has "$d/paper.tex" "$wordmark_tex"
+  check "other-institution PDF prints the author affiliation" has_line "$d/paper.tex" '^[[:space:]]*Example University\\par\}$'
+  check "other-institution HTML includes the wordmark" has "$d/paper.html" "$wordmark_html"
+  check "other-institution HTML prints the author affiliation" has "$d/paper.html" '<span class="affiliation">Example University</span>'
+fi
+
+# A theme whose affiliation names another institution still gives way to the
+# wordmark, and its byline prints with the wordmark off. A document's
+# `axiom-theme` replaces the whole theme map, so this one repeats it.
+{
+  printf -- '---\ntitle: "Custom theme"\nauthor: Ada Example\n'
+  sed 's/^  affiliation: .*/  affiliation: Example Institute/' "$root/_extensions/axiom/theme-axiom.yml"
+  printf 'format:\n  axiom-paper-pdf: default\n  axiom-paper-html:\n    wordmark: false\n---\nBody.\n'
+} | case_document custom-theme
+if render custom-theme; then
+  d="$project/custom-theme"
+  check "custom-theme PDF includes the wordmark" has "$d/paper.tex" "$wordmark_tex"
+  check "custom-theme PDF omits the theme byline" lacks "$d/paper.tex" "Example Institute"
+  check "custom-theme HTML prints the theme byline" has "$d/paper.html" '<span class="affiliation">Example Institute</span>'
 fi
 
 # `wordmark: false` removes it from both formats and restores the byline.

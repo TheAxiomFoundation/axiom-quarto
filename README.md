@@ -14,9 +14,11 @@ Metadata:
 - `wordmark`: the Axiom Foundation wordmark heads the PDF and HTML title
   blocks; defaults to `true`. Set `wordmark: false` to omit it from a
   document, or set it under one format to omit it there only. When no author
-  lists an affiliation, the title block falls back to an "Axiom Foundation"
-  byline; the wordmark replaces that fallback. Author affiliations always
-  print.
+  lists an affiliation, the title block falls back to the theme's affiliation
+  byline, "Axiom Foundation"; the wordmark replaces that byline. To show
+  another institution, give it as an author affiliation, or set
+  `wordmark: false` under a theme whose `affiliation` names it. Author
+  affiliations always print.
 - `kicker`: short register line above the title; defaults to `WORKING PAPER`.
 - `revision`: revision number shown with the ISO document date.
 - `status`: Markdown body for the status banner; the format supplies its label.

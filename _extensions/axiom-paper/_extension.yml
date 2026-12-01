@@ -6,7 +6,7 @@ contributes:
   formats:
     common:
       number-sections: true
-      # The title block shows the theme wordmark; `wordmark: false` omits it.
+      # The title block shows the Axiom wordmark; `wordmark: false` omits it.
       wordmark: true
       metadata-files:
         - ../axiom/theme-axiom.yml

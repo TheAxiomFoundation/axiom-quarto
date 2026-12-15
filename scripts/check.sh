@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 # Validate the wordmark assets, then render test documents in every paper
 # format with and without the wordmark and check each title block. Needs git,
-# quarto, xelatex, xmllint, rsvg-convert, Poppler tools, ImageMagick's
-# identify and compare, and Python 3 with pypdf ($PYTHON, default python3).
+# quarto, xelatex, lualatex, qpdf, xmllint, rsvg-convert, Poppler tools,
+# ImageMagick's identify and compare, and Python 3 with pypdf ($PYTHON,
+# default python3).
 set -euo pipefail
+
+if ! command -v lualatex >/dev/null || ! command -v qpdf >/dev/null; then
+  echo "The LuaLaTeX PDF check requires lualatex and qpdf (Ubuntu packages texlive-luatex and qpdf)." >&2
+  exit 1
+fi
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 assets="$root/_extensions/axiom/assets"
@@ -235,6 +241,7 @@ QMD
 if render no-affiliation; then
   d="$project/no-affiliation"
   check "no-affiliation PDF includes the wordmark" has "$d/paper.tex" "$wordmark_tex"
+  check "no-affiliation PDF sets the wordmark height and left trim" has_flat "$d/paper.tex" '\includegraphics[height=0.45in,trim=19.88bp 0 0 0,'
   check "no-affiliation PDF gives the wordmark its text" has "$d/paper.tex" "$actual_text_tex"
   check "no-affiliation PDF exposes the wordmark in extracted text" pdf_has_line "$d/paper.pdf" "Axiom Foundation"
   check "no-affiliation PDF omits the theme byline" lacks "$d/paper.tex" "$theme_affiliation_tex"
@@ -249,6 +256,26 @@ if render no-affiliation; then
   check "no-affiliation HTML omits the theme byline" lacks "$d/paper.html" "$affiliation_html"
   check "no-affiliation HTML has no empty affiliations block" lacks "$d/paper.html" "axiom-affiliations"
   check "no-affiliation HTML sizes the wordmark 3rem high" wordmark_css_height "$d" 3rem
+fi
+
+# LuaLaTeX can add a second /Group to the embedded wordmark. A successful
+# render alone does not catch the duplicate PDF key.
+case_document lualatex <<'QMD'
+---
+title: "No affiliation"
+author: Ada Example
+format:
+  axiom-paper-pdf:
+    pdf-engine: lualatex
+---
+Body.
+QMD
+pdf_uses_luatex() { pdfinfo "$1" | grep -E '^Producer:[[:space:]]+LuaTeX' >/dev/null; }
+if render lualatex; then
+  d="$project/lualatex"
+  check "lualatex PDF uses LuaTeX" pdf_uses_luatex "$d/paper.pdf"
+  check "lualatex PDF includes the wordmark" has "$d/paper.tex" "$wordmark_tex"
+  check "lualatex PDF passes qpdf validation" qpdf --check "$d/paper.pdf"
 fi
 
 # An author affiliation prints beside the wordmark, whatever it names.
@@ -571,6 +598,8 @@ printf '<svg xmlns="http://www.w3.org/2000/svg"><title>Document asset</title></s
 if render opt-out; then
   d="$project/opt-out"
   check "opt-out PDF omits the wordmark" lacks "$d/paper.tex" "axiom-wordmark"
+  check "opt-out PDF omits accsupp" lacks "$d/paper.tex" "accsupp"
+  check "opt-out PDF omits the hidden text macro" lacks "$d/paper.tex" '\axiomhiddentext'
   check "opt-out PDF prints the theme byline" has "$d/paper.tex" "$theme_affiliation_tex"
   check "opt-out HTML omits the wordmark" lacks "$d/paper.html" "axiom-wordmark"
   check "opt-out HTML prints the theme byline" has "$d/paper.html" "$affiliation_html"
@@ -593,6 +622,8 @@ QMD
 if render pdf-opt-out; then
   d="$project/pdf-opt-out"
   check "pdf-opt-out PDF omits the wordmark" lacks "$d/paper.tex" "axiom-wordmark"
+  check "pdf-opt-out PDF omits accsupp" lacks "$d/paper.tex" "accsupp"
+  check "pdf-opt-out PDF omits the hidden text macro" lacks "$d/paper.tex" '\axiomhiddentext'
   check "pdf-opt-out PDF prints the theme byline" has "$d/paper.tex" "$theme_affiliation_tex"
   check "pdf-opt-out HTML includes the wordmark" has "$d/paper.html" "$wordmark_html"
   check "pdf-opt-out HTML omits the theme byline" lacks "$d/paper.html" "$affiliation_html"

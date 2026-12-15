@@ -10,8 +10,8 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 assets="$root/_extensions/axiom/assets"
 output="${1:-$assets/axiom-wordmark.pdf}"
 
-# A fixed epoch keeps cairo's CreationDate stable, so a rebuild with the same
-# librsvg and cairo versions is byte-identical.
+# Byte-identical rebuilds require the same librsvg and cairo versions and the
+# same SOURCE_DATE_EPOCH (default 0), which sets cairo's CreationDate.
 SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-0}" rsvg-convert \
   --format=pdf \
   --output="$output" \

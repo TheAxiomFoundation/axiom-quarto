@@ -9,11 +9,11 @@
 -- does. Any other affiliation prints, and so does one with a link or other
 -- markup, unless a Pandoc variable sets the flag (see below).
 --
--- An author can give axiom-theme as a Pandoc variable, under a format's
--- `variables:` or with `-V`, and the partials then read it instead of the
--- metadata. The filter does not compare that value: whenever axiom-theme is
--- a Pandoc variable, the filter leaves the flag unset, and the partials print
--- the variable's byline, even "Axiom Foundation".
+-- A theme map under a format's `variables:` overrides axiom-theme in metadata.
+-- Pandoc's `--variable-json` does the same where available. `-V` passes plain
+-- text and cannot supply a map. When axiom-theme is a Pandoc variable, the
+-- filter leaves the flag unset and the partials print the variable's byline,
+-- even "Axiom Foundation".
 --
 -- The filter owns the flag in metadata: it clears any value a document sets
 -- there. A Pandoc variable of the same name outranks metadata, and a filter

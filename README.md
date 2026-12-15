@@ -39,18 +39,20 @@ Metadata:
   theme file. An author can set `axiom-theme` in a document's front matter.
   Before 1.11, Quarto replaces the theme file's map with the document's, so a
   key missing from the document's map has no value. Without `accent-tex` or
-  `accent-hover-tex` the PDF does not build; without `accent-css` or
-  `accent-hover-css` the HTML has no accent colours; without `affiliation` the
-  extension prints no byline. Quarto 1.11 and later merge the two maps for a
-  document in a subfolder of a Quarto project, and missing keys come from the
-  theme file. For a document at the project root or outside any project,
-  Quarto 1.11 still replaces the theme file's map: with only
+  `accent-hover-tex` the PDF does not build. In HTML, each missing key
+  (`accent-css` or `accent-hover-css`) leaves only its corresponding colour
+  unset. Without `affiliation` the extension prints no byline. Quarto 1.11 and
+  later merge the two maps for a document in a subfolder of a Quarto project,
+  and missing keys come from the theme file. At the project root or outside
+  any project, Quarto 1.11 still replaces the theme file's map. With only
   `axiom-theme.affiliation`, the HTML loses both accent colours and the PDF
   does not build. An `axiom-theme` map under a format's `variables:` outranks
-  both maps. The extension prints that map's byline beside the wordmark, even
-  "Axiom Foundation", except under the flag settings above. The extension
-  ignores any `wordmark-alt` key, since the wordmark's text does not come from
-  the theme.
+  both metadata maps. On the command line, use `--variable-json` if your
+  Pandoc supports it. Quarto 1.7.34 bundles Pandoc 3.6.3, which lacks that
+  option. `-V` passes plain text and cannot supply a map. The extension prints
+  the variable's byline beside the wordmark, even "Axiom Foundation", except
+  under the flag settings above. The extension ignores any `wordmark-alt` key,
+  since the wordmark's text does not come from the theme.
 
 See `example/paper.qmd` for a minimal two-format paper.
 
@@ -69,9 +71,10 @@ page. Set `embed-resources: true` for a standalone HTML file.
 
 `scripts/check.sh` validates the SVG assets, confirms the committed PDF
 wordmark still matches the SVG, and renders test documents in every paper
-format with and without the wordmark. It needs Git, Quarto, XeLaTeX with the
-graphicx and accsupp packages, xmllint, rsvg-convert, Poppler tools,
-ImageMagick, and Python 3 with pypdf. CI runs it on every pull request.
+format with and without the wordmark. It needs Git, Quarto, XeLaTeX and
+LuaLaTeX with the graphicx and accsupp packages, qpdf, xmllint, rsvg-convert,
+Poppler tools, ImageMagick, and Python 3 with pypdf. CI runs it on every pull
+request.
 
 `_extensions/axiom/assets/axiom-wordmark.svg` is the full lockup from the
 [Axiom brand kit](https://github.com/TheAxiomFoundation/axiom-brand),
